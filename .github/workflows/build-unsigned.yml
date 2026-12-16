@@ -1,0 +1,34 @@
+name: Build unsigned app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["website/**", "docs/**", "**/*.md"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build Release (no signing)
+        run: |
+          xcodebuild build \
+            -project notchi/notchi.xcodeproj -scheme notchi -configuration Release \
+            -derivedDataPath build/dd -destination 'generic/platform=macOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+      - name: Ad-hoc sign and zip
+        run: |
+          APP=$(find build/dd/Build/Products/Release -maxdepth 1 -name "*.app" | head -1)
+          codesign --force --deep --sign - "$APP"
+          ditto -c -k --keepParent "$APP" Notchi-unsigned.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Notchi-unsigned
+          path: Notchi-unsigned.zip
