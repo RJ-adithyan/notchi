@@ -121,6 +121,9 @@ struct NotchContentView: View {
     private var isExpanded: Bool { panelManager.isExpanded }
     private var collapsedMode: NotchPanelManager.CollapsedMode { panelManager.collapsedMode }
     private var isCompactIdle: Bool { !isExpanded && collapsedMode == .compactIdle }
+    private var isHeaderHidden: Bool { isCompactIdle && launchWave == nil && !isLaunchWavePreparing }
+    /// Hidden along with the island, for anyone who turned the scenery off.
+    private var showsNotchMeadow: Bool { !isExpanded && !isHeaderHidden && showGrassIsland }
     private var leftContent: NotchSlotContent {
         NotchSlotContent(rawValue: leftContentRaw) ?? .ring
     }
@@ -465,6 +468,10 @@ struct NotchContentView: View {
         .background {
             ZStack(alignment: .top) {
                 Color.black
+                if showsNotchMeadow {
+                    NotchMeadowView(cameraWidth: notchSize.width)
+                        .transition(.opacity)
+                }
                 if shouldRenderGrassIsland {
                     DirtBackgroundView()
                         .opacity(shouldShowGrassIsland ? 1 : 0)
@@ -762,7 +769,7 @@ struct NotchContentView: View {
 
     @ViewBuilder
     private var headerRow: some View {
-        if isCompactIdle && launchWave == nil && !isLaunchWavePreparing {
+        if isHeaderHidden {
             Color.clear
                 .frame(width: compactContentWidth)
         } else {

@@ -12,6 +12,8 @@ struct UsageRingView: View {
     private static let fullPercentage = 100
     private static let valueLabelFontSize: CGFloat = 10
 
+    private static let backdrop = Color(red: 0.11, green: 0.23, blue: 0.32).opacity(0.9)
+
     @State private var drawProgress: CGFloat = 0
 
     private var clampedPercentage: Int {
@@ -39,8 +41,13 @@ struct UsageRingView: View {
         valueLabel == nil ? Self.standardLineWidth : Self.criticalLineWidth
     }
 
+    /// The stroke used to run half outside the diameter, so the blocks cover the same area.
+    private var ringSize: CGFloat { diameter + lineWidth }
+
     private var ringColor: Color {
-        let base = TerminalColors.usageColor(forPercentUsed: clampedPercentage)
+        let usage = TerminalColors.usageColor(forPercentUsed: clampedPercentage)
+        // Green gets lost against the hills behind the ring.
+        let base = usage == TerminalColors.green ? Color.white : usage
         return isStale ? base.opacity(0.5) : base
     }
 
@@ -53,16 +60,12 @@ struct UsageRingView: View {
                     .opacity(Double(drawProgress))
                     .accessibilityLabel(String(localized: "No spending cap"))
             } else {
-                UsageRingArc(fraction: Double(drawProgress))
-                    .stroke(
-                        ringColor.opacity(0.28),
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt)
-                    )
-                UsageRingArc(fraction: Double(clampedPercentage) / 100 * Double(drawProgress))
-                    .stroke(
-                        ringColor,
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
-                    )
+                PixelRing(fraction: Double(drawProgress))
+                    .fill(Color.white.opacity(0.22))
+                    .frame(width: ringSize, height: ringSize)
+                PixelRing(fraction: Double(clampedPercentage) / 100 * Double(drawProgress))
+                    .fill(ringColor)
+                    .frame(width: ringSize, height: ringSize)
                 if let valueLabel {
                     Text(valueLabel)
                         .font(.system(size: Self.valueLabelFontSize, weight: .bold, design: .rounded))
@@ -74,34 +77,18 @@ struct UsageRingView: View {
             }
         }
         .frame(width: isUnlimited ? nil : diameter, height: diameter)
+        .background {
+            if !isUnlimited {
+                Circle()
+                    .fill(Self.backdrop.opacity(Double(drawProgress)))
+                    .frame(width: ringSize + 4, height: ringSize + 4)
+            }
+        }
         .fixedSize()
         .onAppear {
             withAnimation(.spring(response: 0.7, dampingFraction: 0.65)) { drawProgress = 1 }
         }
         .animation(.easeInOut(duration: 0.3), value: clampedPercentage)
-    }
-}
-
-private struct UsageRingArc: Shape {
-    var fraction: Double
-
-    var animatableData: Double {
-        get { fraction }
-        set { fraction = newValue }
-    }
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let center = CGPoint(x: rect.midX, y: rect.midY)
-        let radius = min(rect.width, rect.height) / 2
-        path.addArc(
-            center: center,
-            radius: radius,
-            startAngle: .degrees(-90),
-            endAngle: .degrees(-90 + 360 * fraction),
-            clockwise: false
-        )
-        return path
     }
 }
 
