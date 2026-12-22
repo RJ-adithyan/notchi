@@ -42,6 +42,15 @@ final class ClaudeCostStores {
         return account.key == sharedStoreKey ? sharedStore : stores[account.key]
     }
 
+    /// Starts or stops every cost store to match the Cost History setting.
+    func updateScanning() {
+        let accountStores = trackedAccountKeys.compactMap { stores[$0] }
+        for store in [sharedStore, .sharedCodex, .sharedDevin] + accountStores {
+            // A store ignores a start while the setting is off.
+            AppSettings.isCostHistoryEnabled ? store.start() : store.stop()
+        }
+    }
+
     func sync(with accounts: [ClaudeAccount]) {
         let wanted = Dictionary(accounts.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         for key in accountKeysWithNotchi where wanted[key] == nil {

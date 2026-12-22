@@ -4,6 +4,7 @@ struct UsageDetailView: View {
     let claudeUsage: ClaudeUsageService
     let codexUsage: CodexUsageService
     let devinUsage: DevinUsageService
+    @AppStorage(AppSettings.isCostHistoryEnabledKey) private var isCostHistoryEnabled = false
     let costStore: CostHistoryStore
     let codexCostStore: CostHistoryStore
     let devinCostStore: CostHistoryStore
@@ -376,8 +377,10 @@ struct UsageDetailView: View {
             header
                 .padding(.bottom, -4)
 
-            costDashboard
-                .padding(.bottom, showGrassIsland ? -4 : 2)
+            if isCostHistoryEnabled {
+                costDashboard
+                    .padding(.bottom, showGrassIsland ? -4 : 2)
+            }
 
             switch resolvedTab {
             case .provider(.claude) where isShowingAllClaudeAccounts:

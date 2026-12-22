@@ -14,8 +14,6 @@ nonisolated enum KeychainManager {
     private static let claudeCodeService = "Claude Code-credentials"
     private static let configDirHashLength = 8
     private static let notchiService = "com.ruban.notchi"
-    private static let anthropicApiKeyAccount = "anthropicApiKey"
-    private static let openAIApiKeyAccount = "openAIApiKey"
     private static let devinCloudTokenAccount = "devinCloudToken"
     private static let recentCredentialCacheTTL: TimeInterval = 5
     private static let securityCLIBackoffInterval: TimeInterval = 60
@@ -50,42 +48,6 @@ nonisolated enum KeychainManager {
     /// Leaves caching to the caller, which first checks the login wasn't reloaded during the read.
     static func refreshAccessTokenSilently(service: String = claudeCodeService) -> String? {
         getOAuthCredentials(service: service, allowInteraction: false)?.accessToken
-    }
-
-    // MARK: - Anthropic API Key
-
-    static func getAnthropicApiKey(allowInteraction: Bool = false) -> String? {
-        readString(
-            service: notchiService,
-            account: anthropicApiKeyAccount,
-            allowInteraction: allowInteraction
-        )
-    }
-
-    /// Returns whether the Keychain accepted the change.
-    @discardableResult
-    static func setAnthropicApiKey(_ key: String?) -> Bool {
-        if let key, !key.isEmpty {
-            return saveString(key, service: notchiService, account: anthropicApiKeyAccount)
-        }
-        return deleteItem(service: notchiService, account: anthropicApiKeyAccount)
-    }
-
-    static func getOpenAIApiKey(allowInteraction: Bool = false) -> String? {
-        readString(
-            service: notchiService,
-            account: openAIApiKeyAccount,
-            allowInteraction: allowInteraction
-        )
-    }
-
-    /// Returns whether the Keychain accepted the change.
-    @discardableResult
-    static func setOpenAIApiKey(_ key: String?) -> Bool {
-        if let key, !key.isEmpty {
-            return saveString(key, service: notchiService, account: openAIApiKeyAccount)
-        }
-        return deleteItem(service: notchiService, account: openAIApiKeyAccount)
     }
 
     // MARK: - Devin Cloud Token

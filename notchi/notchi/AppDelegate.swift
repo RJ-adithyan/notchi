@@ -78,9 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
             await CodexUsageService.shared.startPolling()
             await DevinUsageService.shared.startPolling()
             await DevinCloudService.shared.startPolling()
-            await CostHistoryStore.shared.start()
-            await CostHistoryStore.sharedCodex.start()
-            await CostHistoryStore.sharedDevin.start()
+            await ClaudeCostStores.shared.updateScanning()
         }
     }
 

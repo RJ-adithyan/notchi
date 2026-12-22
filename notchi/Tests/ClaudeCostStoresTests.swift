@@ -80,4 +80,22 @@ final class ClaudeCostStoresTests: XCTestCase {
 
         XCTAssertEqual(createdKeys, [Self.personal.key])
     }
+
+    func testAStoreScansOnlyWhileCostHistoryIsOn() async {
+        let key = AppSettings.isCostHistoryEnabledKey
+        let saved = UserDefaults.standard.object(forKey: key)
+        defer { UserDefaults.standard.set(saved, forKey: key) }
+        let store = CostHistoryStore { _ in [:] }
+        defer { store.stop() }
+
+        AppSettings.isCostHistoryEnabled = false
+        store.start()
+        try? await Task.sleep(for: .milliseconds(100))
+        XCTAssertNil(store.lastScan)
+
+        AppSettings.isCostHistoryEnabled = true
+        store.start()
+        for _ in 0..<100 where store.lastScan == nil { try? await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertNotNil(store.lastScan)
+    }
 }

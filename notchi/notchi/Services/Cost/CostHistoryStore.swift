@@ -116,7 +116,7 @@ final class CostHistoryStore {
     }
 
     func start() {
-        guard timer == nil else { return }
+        guard AppSettings.isCostHistoryEnabled, timer == nil else { return }
         Task { await refresh() }
         timer = Timer.scheduledTimer(withTimeInterval: refreshInterval, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.refresh() }

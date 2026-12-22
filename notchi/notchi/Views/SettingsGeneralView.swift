@@ -7,6 +7,7 @@ private let logger = Logger(subsystem: "com.ruban.notchi", category: "SettingsGe
 struct SettingsGeneralView: View {
     @State private var panelToggleShortcut = AppSettings.panelToggleShortcut
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @AppStorage(AppSettings.isCostHistoryEnabledKey) private var isCostHistoryEnabled = false
     @AppStorage(AppSettings.expandOnHoverKey) private var expandOnHover = false
     @AppStorage(AppSettings.quietWhenTerminalFocusedKey) private var quietWhenTerminalFocused = true
     @AppStorage(AppSettings.isHapticFeedbackEnabledKey) private var isHapticFeedbackEnabled = true
@@ -50,6 +51,13 @@ struct SettingsGeneralView: View {
             }
             .buttonStyle(.plain)
 
+            Button(action: toggleCostHistory) {
+                SettingsRowView(icon: "dollarsign.circle", title: "Cost History") {
+                    ToggleSwitch(isOn: isCostHistoryEnabled)
+                }
+            }
+            .buttonStyle(.plain)
+
             Button(action: toggleLaunchAtLogin) {
                 SettingsRowView(icon: "power", title: "Launch at Login") {
                     ToggleSwitch(isOn: launchAtLogin)
@@ -63,6 +71,11 @@ struct SettingsGeneralView: View {
         .onAppear {
             panelToggleShortcut = AppSettings.panelToggleShortcut
         }
+    }
+
+    private func toggleCostHistory() {
+        isCostHistoryEnabled.toggle()
+        ClaudeCostStores.shared.updateScanning()
     }
 
     private func toggleLaunchAtLogin() {

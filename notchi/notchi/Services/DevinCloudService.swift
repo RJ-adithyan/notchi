@@ -75,7 +75,10 @@ final class DevinCloudService {
         sessionStore: SessionStore = .shared,
         handleEvent: @escaping @MainActor (HookEvent) -> Void = { NotchiStateMachine.shared.handleEvent($0) },
         spendStore: DevinCloudSpendStore = .shared,
-        onSpendChanged: @escaping @MainActor () -> Void = { Task { await CostHistoryStore.sharedDevin.refresh() } }
+        onSpendChanged: @escaping @MainActor () -> Void = {
+            guard AppSettings.isCostHistoryEnabled else { return }
+            Task { await CostHistoryStore.sharedDevin.refresh() }
+        }
     ) {
         self.api = api
         self.readToken = readToken
