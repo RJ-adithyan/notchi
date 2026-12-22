@@ -513,6 +513,14 @@ final class NotchContentViewTests: XCTestCase {
         )
     }
 
+    func testPanelShrinksToAShortUsagePageButNeverGrows() {
+        let fullHeight: CGFloat = 388
+        let heights = [nil, 220, 500].map {
+            NotchContentView.fittedPanelHeight(fullHeight: fullHeight, usageDetailHeight: $0)
+        }
+        XCTAssertEqual(heights, [fullHeight, 220, fullHeight])
+    }
+
     func testTextIsUnscaledWhenPanelIsNotEnlarged() {
         XCTAssertEqual(PanelTypography.fontScale(panelScale: 1), 1)
     }

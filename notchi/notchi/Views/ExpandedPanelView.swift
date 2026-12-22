@@ -64,6 +64,11 @@ struct ExpandedPanelView: View {
     @Binding var showingUsageDetail: Bool
     @Binding var isActivityCollapsed: Bool
     @Binding var hoveredSessionId: String?
+    /// The panel's height before it shrinks to fit the usage page, so the island's share of it stays put.
+    let fullHeight: CGFloat
+    /// How tall the usage page is without the cost chart, island included.
+    @Binding var usageDetailHeight: CGFloat?
+    @AppStorage(AppSettings.isCostHistoryEnabledKey) private var isCostHistoryEnabled = false
     @AppStorage(AppSettings.showGrassIslandKey) private var showGrassIsland = true
     @AppStorage(AppSettings.showGitBranchAndPullRequestKey) private var showGitBranchAndPullRequest = true
     @AppStorage(AppSettings.mainUsageBarPeriodKey) private var mainUsageBarPeriodRaw = MainUsageBarPeriod.session.rawValue
@@ -92,7 +97,9 @@ struct ExpandedPanelView: View {
         openSubagentId: Binding<String?>,
         showingUsageDetail: Binding<Bool>,
         isActivityCollapsed: Binding<Bool>,
-        hoveredSessionId: Binding<String?>
+        hoveredSessionId: Binding<String?>,
+        fullHeight: CGFloat,
+        usageDetailHeight: Binding<CGFloat?>
     ) {
         self.sessionStore = sessionStore
         self.usageService = usageService
@@ -107,6 +114,8 @@ struct ExpandedPanelView: View {
         _showingUsageDetail = showingUsageDetail
         _isActivityCollapsed = isActivityCollapsed
         _hoveredSessionId = hoveredSessionId
+        self.fullHeight = fullHeight
+        _usageDetailHeight = usageDetailHeight
     }
 
     private var panelMode: ExpandedPanelMode {
@@ -361,13 +370,13 @@ struct ExpandedPanelView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         ZStack {
                             if isShowingUsageDetail {
-                                usageDetailContent(geometry: geometry)
+                                usageDetailContent
                                     .transition(primaryContentTransition)
                             } else if shouldShowSessionPicker {
-                                sessionPickerContent(geometry: geometry)
+                                sessionPickerContent
                                     .transition(primaryContentTransition)
                             } else {
-                                activityContent(geometry: geometry)
+                                activityContent
                                     .transition(primaryContentTransition)
                             }
                         }
@@ -403,11 +412,11 @@ struct ExpandedPanelView: View {
     }
 
     @ViewBuilder
-    private func headerClearanceSpacer(geometry: GeometryProxy) -> some View {
+    private var headerClearanceSpacer: some View {
         switch panelMode {
         case .full:
             Spacer()
-                .frame(height: geometry.size.height * 0.3)
+                .frame(height: fullHeight * 0.3)
                 .allowsHitTesting(false)
         case .compact:
             Spacer()
@@ -420,9 +429,9 @@ struct ExpandedPanelView: View {
     }
 
     @ViewBuilder
-    private func sessionPickerContent(geometry: GeometryProxy) -> some View {
+    private var sessionPickerContent: some View {
         VStack(alignment: .leading, spacing: 0) {
-            headerClearanceSpacer(geometry: geometry)
+            headerClearanceSpacer
 
             VStack(alignment: .leading, spacing: 0) {
                 if panelMode != .islandOnly {
@@ -463,9 +472,9 @@ struct ExpandedPanelView: View {
     }
 
     @ViewBuilder
-    private func usageDetailContent(geometry: GeometryProxy) -> some View {
+    private var usageDetailContent: some View {
         let headerClearance: CGFloat = switch panelMode {
-        case .full: geometry.size.height * 0.3
+        case .full: fullHeight * 0.3
         case .compact: Self.compactHeaderClearance
         case .islandOnly: 8
         }
@@ -490,15 +499,22 @@ struct ExpandedPanelView: View {
             .padding(.horizontal, 12)
             .padding(.top, 8)
             .padding(.bottom, 12)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, maxHeight: isCostHistoryEnabled ? .infinity : nil, alignment: .topLeading)
+        }
+        // Keeps its own height, so the panel can shrink to it instead of leaving the chart's space empty.
+        .fixedSize(horizontal: false, vertical: !isCostHistoryEnabled)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height
+        } action: { height in
+            usageDetailHeight = height
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     @ViewBuilder
-    private func activityContent(geometry: GeometryProxy) -> some View {
+    private var activityContent: some View {
         VStack(alignment: .leading, spacing: 0) {
-            headerClearanceSpacer(geometry: geometry)
+            headerClearanceSpacer
 
             VStack(alignment: .leading, spacing: 0) {
                 if hasActivity {

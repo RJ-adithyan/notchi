@@ -81,6 +81,8 @@ struct NotchContentView: View {
     @State private var showingUsageDetail = false
     @State private var usageDetailProvider: AgentProvider?
     @State private var usageDetailClaudeAccountId: String?
+    @State private var usageDetailHeight: CGFloat?
+    @AppStorage(AppSettings.isCostHistoryEnabledKey) private var isCostHistoryEnabled = false
     @State private var showingSessionActivity = false
     @State private var openSubagentId: String?
     // Sound pickers also write this key, so read it live rather than caching it at launch.
@@ -433,6 +435,15 @@ struct NotchContentView: View {
         Self.expandedPanelHeight(mode: panelMode, notchHeight: notchSize.height)
     }
 
+    /// Without the cost chart the usage page is short, so the panel fits it. Never taller than usual.
+    static func fittedPanelHeight(fullHeight: CGFloat, usageDetailHeight: CGFloat?) -> CGFloat {
+        min(fullHeight, usageDetailHeight ?? fullHeight)
+    }
+
+    private var fitsUsageDetail: Bool {
+        showingUsageDetail && !showingPanelSettings && !isCostHistoryEnabled && panelMode != .islandOnly
+    }
+
     private static let islandBadgeLeadingInset: CGFloat = 30
     private static let islandBadgeBottomInset: CGFloat = 6
 
@@ -608,13 +619,20 @@ struct NotchContentView: View {
                         openSubagentId: $openSubagentId,
                         showingUsageDetail: $showingUsageDetail,
                         isActivityCollapsed: $isActivityCollapsed,
-                        hoveredSessionId: $hoveredSessionId
+                        hoveredSessionId: $hoveredSessionId,
+                        fullHeight: expandedPanelHeight * panelScale,
+                        usageDetailHeight: $usageDetailHeight
                     )
                     .environment(\.panelScale, panelScale)
                     .frame(
                         width: NotchConstants.expandedPanelContentWidth * panelScale,
-                        height: expandedPanelHeight * panelScale
+                        height: Self.fittedPanelHeight(
+                            fullHeight: expandedPanelHeight * panelScale,
+                            usageDetailHeight: fitsUsageDetail ? usageDetailHeight : nil
+                        )
                     )
+                    .animation(.easeInOut(duration: 0.25), value: fitsUsageDetail)
+                    .animation(.easeInOut(duration: 0.25), value: usageDetailHeight)
                     .transition(expandedChromeTransition)
                 }
             }
