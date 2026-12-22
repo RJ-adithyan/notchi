@@ -66,10 +66,8 @@ nonisolated extension CostLogFiles {
     /// Calls `body` with each complete line from `startOffset` on and returns the offset just past the last one,
     /// or `startOffset` when there's nothing to read.
     static func forEachLine(in url: URL, from startOffset: Int64, _ body: (UnsafeRawBufferPointer) -> Void) -> Int64 {
-        // Scans run off the main thread with no pool draining between files, so each file's
-        // autoreleased buffer and every JSON object parsed from it lived until the whole scan
-        // ended: gigabytes with a large ~/.claude/projects. Drain per file and per line.
-        // ponytail: still reads one file whole; stream in chunks if single logs reach GBs.
+        // A scan is one synchronous loop on a background thread, where no pool drains until it returns. Without
+        // these, every file's bytes and every line's parsed JSON stay alive for the whole scan.
         autoreleasepool {
             guard let handle = try? FileHandle(forReadingFrom: url) else { return startOffset }
             defer { try? handle.close() }
