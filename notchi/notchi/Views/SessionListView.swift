@@ -13,12 +13,12 @@ struct SessionListView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Sessions")
                 .panelFont(size: 11, weight: .medium)
-                .foregroundColor(TerminalColors.secondaryText)
+                .foregroundColor(TerminalColors.woodSecondaryText)
                 .padding(.top, 8)
                 .padding(.bottom, 8)
 
             ScrollView {
-                VStack(spacing: 4) {
+                VStack(spacing: 5) {
                     ForEach(entries) { entry in
                         switch entry {
                         case .session(let session, let isDelegate):

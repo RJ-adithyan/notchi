@@ -80,12 +80,25 @@ struct IslandBackgroundView: View {
                 }
             } else if background == .ground {
                 ground(for: geometry.size)
+            } else if geometry.size.height >= PixelScenery.minimumSceneHeight {
+                meadow(for: geometry.size)
             } else {
                 Rectangle().fill(grassPaint(for: geometry.size))
             }
         }
         .clipped()
         .accessibilityHidden(true)
+    }
+
+    private func meadow(for size: CGSize) -> some View {
+        let skyHeight = (size.height * PixelScenery.skyFraction).rounded()
+        return VStack(spacing: 0) {
+            MeadowSkyView()
+                .frame(height: skyHeight)
+            Rectangle().fill(grassPaint(for: size))
+                .overlay(MeadowDetailsView())
+        }
+        .compositingGroup()
     }
 
     private func ground(for size: CGSize) -> some View {

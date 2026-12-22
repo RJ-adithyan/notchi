@@ -15,9 +15,9 @@ struct PanelHeaderButton: View {
         Button(action: action) {
             Image(systemName: sfSymbol)
                 .font(.system(size: 16 * buttonScale, weight: .medium))
-                .foregroundColor(.white.opacity(0.7))
+                .foregroundColor(.white.opacity(0.9))
                 .frame(width: Self.baseSize * buttonScale, height: Self.baseSize * buttonScale)
-                .background(isHovered ? TerminalColors.hoverBackground : TerminalColors.subtleBackground)
+                .background(Color.black.opacity(isHovered ? 0.4 : 0.22))
                 .clipShape(Circle())
                 .overlay(alignment: .topTrailing) {
                     if showsIndicator {

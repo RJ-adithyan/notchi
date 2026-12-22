@@ -11,9 +11,13 @@ struct SessionRowView: View {
     let onHover: (Bool) -> Void
     let onDelete: () -> Void
 
+    @Environment(\.panelScale) private var panelScale
     @State private var isTrashHovered = false
 
     private static let delegateIndent: CGFloat = 12
+    private static let portraitSize: CGFloat = 36
+    private static let portraitSky = Color(red: 0.53, green: 0.77, blue: 0.91)
+    private static let portraitGrass = Color(red: 0.44, green: 0.71, blue: 0.51)
 
     var body: some View {
         Button(action: onTap) {
@@ -25,14 +29,13 @@ struct SessionRowView: View {
                         .accessibilityHidden(true)
                 }
 
-                stateIndicator
-                    .frame(width: 5, height: 5)
+                portrait
 
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(title)
                             .panelFont(size: 12, weight: .medium)
-                            .foregroundColor(TerminalColors.primaryText)
+                            .foregroundColor(TerminalColors.woodText)
                             .lineLimit(1)
                             .layoutPriority(1)
 
@@ -44,65 +47,122 @@ struct SessionRowView: View {
                     if let preview = session.activityPreview {
                         Text(preview)
                             .panelFont(size: 10)
-                            .foregroundColor(TerminalColors.secondaryText)
+                            .foregroundColor(TerminalColors.woodSecondaryText)
                             .lineLimit(1)
                     }
                 }
 
-                Spacer()
+                Spacer(minLength: 0)
 
-                if let contextTokens = session.contextTokens {
-                    ContextUsageBar(usage: ContextUsage(usedTokens: contextTokens, windowTokens: session.contextWindowTokens))
-                }
+                VStack(alignment: .trailing, spacing: 5) {
+                    // The trash takes the tag's place on hover, so the row keeps its width.
+                    SessionStatusTag(task: session.task)
+                        .opacity(isHovered ? 0 : 1)
+                        .overlay(alignment: .trailing) {
+                            if isHovered { trashButton }
+                        }
 
-                Button(action: onDelete) {
-                    Image(systemName: "trash")
-                        .panelFont(size: 11)
-                        .foregroundColor(isTrashHovered ? TerminalColors.primaryText : TerminalColors.dimmedText.opacity(isHovered ? 1 : 0.5))
-                        .frame(width: 20, height: 20)
-                        .contentShape(Rectangle())
+                    if let contextTokens = session.contextTokens {
+                        ContextUsageBar(usage: ContextUsage(usedTokens: contextTokens, windowTokens: session.contextWindowTokens))
+                    }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "Remove session"))
-                .onHover { isTrashHovered = $0 }
+                .fixedSize()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, isDelegate ? Self.delegateIndent : 0)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 8)
             .padding(.vertical, 6)
             .contentShape(Rectangle())
-            .background(
-                isSelected || isHovered ? TerminalColors.cardHoverBackground : TerminalColors.cardBackground,
-                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-            )
-            .animation(.easeOut(duration: 0.12), value: isHovered)
+            .background(WoodSignBackground(isLit: isSelected || isHovered))
         }
         .buttonStyle(.plain)
         .onHover(perform: onHover)
+        // The button only appears on hover, so keyboard and VoiceOver users reach remove from here.
+        .accessibilityAction(named: Text("Remove session"), onDelete)
     }
 
-    @ViewBuilder
-    private var stateIndicator: some View {
-        if session.isProcessing {
-            ProcessingSpinner(color: providerAccentColor)
-        } else {
-            Circle()
-                .fill(stateColor)
+    private var portrait: some View {
+        let state = session.state
+        let size = Self.portraitSize * panelScale
+        return SpriteSheetView(
+            spriteSheet: state.spriteSheetName,
+            frameCount: state.frameCount,
+            columns: state.columns,
+            fps: state.animationFPS
+        )
+        .frame(width: size, height: size)
+        .background(alignment: .bottom) {
+            Self.portraitGrass.frame(height: size * 0.25)
         }
+        .background(Self.portraitSky)
+        .clipShape(RoundedRectangle(cornerRadius: 3))
+        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(TerminalColors.woodEdge, lineWidth: 2))
+        .accessibilityHidden(true)
     }
 
-    private var stateColor: Color {
-        providerAccentColor
-    }
-
-    private var providerAccentColor: Color {
-        session.provider.accentColor
+    private var trashButton: some View {
+        Button(action: onDelete) {
+            Image(systemName: "trash")
+                .panelFont(size: 11)
+                .foregroundColor(isTrashHovered ? TerminalColors.woodText : TerminalColors.woodSecondaryText)
+                .frame(width: 20, height: 20)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Remove session"))
+        .onHover { isTrashHovered = $0 }
+        .onDisappear { isTrashHovered = false }
     }
 
     private var badgeAccount: ClaudeAccount? {
         let accounts = ClaudeAccountStore.shared
         guard session.provider == .claude, accounts.showsAccountBadges else { return nil }
         return accounts.account(forSessionDirectory: session.claudeConfigDirectory)
+    }
+}
+
+/// What the session is doing, in words.
+private struct SessionStatusTag: View {
+    let task: NotchiTask
+
+    private var label: String {
+        switch task {
+        case .working: String(localized: "Working")
+        case .compacting: String(localized: "Compacting")
+        case .waiting: String(localized: "Needs you")
+        case .sleeping: String(localized: "Asleep")
+        case .idle, .waving: String(localized: "Ready")
+        }
+    }
+
+    private var color: Color {
+        switch task {
+        case .working, .compacting: Color(red: 0.55, green: 0.88, blue: 0.62)
+        case .waiting: Color(red: 1, green: 0.79, blue: 0.36)
+        case .sleeping: Color(red: 0.70, green: 0.77, blue: 0.91)
+        case .idle, .waving: TerminalColors.woodSecondaryText
+        }
+    }
+
+    var body: some View {
+        Text(label)
+            .panelFont(size: 9, weight: .bold)
+            .foregroundColor(color)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(TerminalColors.woodEdge.opacity(0.55), in: RoundedRectangle(cornerRadius: 2))
+    }
+}
+
+private struct WoodSignBackground: View {
+    let isLit: Bool
+
+    var body: some View {
+        (isLit ? TerminalColors.woodHover : TerminalColors.wood)
+            .overlay(alignment: .top) {
+                TerminalColors.woodShine.frame(height: 4)
+            }
+            .overlay(Rectangle().strokeBorder(TerminalColors.woodEdge, lineWidth: 2))
     }
 }
 

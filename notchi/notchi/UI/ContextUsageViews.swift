@@ -37,23 +37,21 @@ struct ContextUsageBar: View {
 
     @Environment(\.panelScale) private var panelScale
 
-    private static let barWidth: CGFloat = 34
-    private static let barHeight: CGFloat = 3
+    private static let barWidth: CGFloat = 42
+    private static let barHeight: CGFloat = 5
+
+    private var tint: Color {
+        usage.isNearlyFull ? TerminalColors.amber : TerminalColors.woodSecondaryText
+    }
 
     var body: some View {
         HStack(spacing: 6) {
-            Capsule()
-                .fill(Color.white.opacity(0.15))
+            PixelBar(fraction: usage.fraction, blockWidth: 4, color: tint)
                 .frame(width: Self.barWidth * panelScale, height: Self.barHeight * panelScale)
-                .overlay(alignment: .leading) {
-                    Capsule()
-                        .fill(usage.tint)
-                        .frame(width: Self.barWidth * panelScale * usage.fraction)
-                }
             Text(usage.usedLabel)
                 .panelFont(size: 10)
                 .monospacedDigit()
-                .foregroundColor(usage.tint)
+                .foregroundColor(tint)
         }
         .help(usage.usedOfWindowLabel)
     }

@@ -582,6 +582,7 @@ struct ExpandedPanelView: View {
                 isEnabled: state.isProviderSpecific
                     ? Self.sharedUsageBarIsEnabled(provider: state.provider, appUsageEnabled: claudeUsageService.isUsageEnabled)
                     : true,
+                mascot: state.provider.spriteFamily,
                 onConnect: state.provider == .claude && state.isProviderSpecific ? {
                     ClaudeUsageServices.shared.connectAndStartPolling()
                 } : nil,

@@ -466,6 +466,9 @@ struct NotchContentView: View {
             ZStack(alignment: .top) {
                 Color.black
                 if shouldRenderGrassIsland {
+                    DirtBackgroundView()
+                        .opacity(shouldShowGrassIsland ? 1 : 0)
+                        .animation(grassIslandOpacityAnimation, value: shouldShowGrassIsland)
                     GrassIslandView(
                         sessions: sessionStore.islandSessions,
                         delegatesBySession: sessionStore.t3DelegatesByParentSession,

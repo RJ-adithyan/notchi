@@ -15,6 +15,8 @@ struct UsageBarView: View {
     var resetLabelPrefix: String?
     var compact: Bool = false
     var isEnabled: Bool = AppSettings.isUsageEnabled
+    /// The pet that stands on the bar.
+    var mascot: NotchiSpriteFamily?
     var onConnect: (() -> Void)?
     var onRetry: (() -> Void)?
     var onReload: (() -> Void)?
@@ -22,6 +24,10 @@ struct UsageBarView: View {
 
     private static let reloadButtonFadeDuration = 0.15
 
+    private static let barHeight: CGFloat = 8
+    private static let mascotSize: CGFloat = 30
+
+    @Environment(\.panelScale) private var panelScale
     @State private var isPulsing = false
     @State private var isHovering = false
 
@@ -40,6 +46,7 @@ struct UsageBarView: View {
         resetLabelPrefix: String? = nil,
         compact: Bool = false,
         isEnabled: Bool = AppSettings.isUsageEnabled,
+        mascot: NotchiSpriteFamily? = nil,
         onConnect: (() -> Void)? = nil,
         onRetry: (() -> Void)? = nil,
         onReload: (() -> Void)? = nil,
@@ -59,6 +66,7 @@ struct UsageBarView: View {
         self.resetLabelPrefix = resetLabelPrefix
         self.compact = compact
         self.isEnabled = isEnabled
+        self.mascot = mascot
         self.onConnect = onConnect
         self.onRetry = onRetry
         self.onReload = onReload
@@ -175,7 +183,7 @@ struct UsageBarView: View {
     }
 
     private var connectedView: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: mascot == nil ? 6 : 10) {
             HStack {
                 if let error, usage == nil {
                     Text(error)
@@ -294,21 +302,34 @@ struct UsageBarView: View {
     }
 
     private var progressBar: some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(TerminalColors.cardHoverBackground)
-
-                if usage != nil {
-                    Capsule()
-                        .fill(usageColor.gradient)
-                        .frame(width: geometry.size.width * Double(barFillPercentage) / 100)
+        let height = Self.barHeight * panelScale
+        return PixelBar(fraction: Double(barFillPercentage) / 100, blockWidth: 7, color: usageColor)
+            .frame(height: height)
+            .overlay {
+                if let mascot, usage != nil {
+                    GeometryReader { geometry in
+                        mascotSprite(family: mascot, barWidth: geometry.size.width, barHeight: height)
+                    }
                 }
             }
-        }
-        .frame(height: 6)
     }
 
+    /// Stands where the filled part of the bar ends.
+    private func mascotSprite(family: NotchiSpriteFamily, barWidth: CGFloat, barHeight: CGFloat) -> some View {
+        let state = NotchiState(task: .idle, spriteFamily: family)
+        let size = Self.mascotSize * panelScale
+        let center = barWidth * CGFloat(barFillPercentage) / 100
+        return SpriteSheetView(
+            spriteSheet: state.spriteSheetName,
+            frameCount: state.frameCount,
+            columns: state.columns,
+            fps: state.animationFPS
+        )
+        .frame(width: size, height: size)
+        .offset(x: min(max(center - size / 2, 0), barWidth - size), y: barHeight - size)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
 }
 
 private struct RecoveryButtonStyle: ButtonStyle {

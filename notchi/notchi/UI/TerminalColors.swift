@@ -40,8 +40,12 @@ struct TerminalColors {
     static let dimmedText = Color.white.opacity(0.3)
     static let subtleBackground = Color.white.opacity(0.04)
     static let hoverBackground = Color.white.opacity(0.08)
-    static let cardBackground = Color.white.opacity(0.07)
-    static let cardHoverBackground = Color.white.opacity(0.13)
+    static let wood = Color(red: 0.43, green: 0.28, blue: 0.21)
+    static let woodHover = Color(red: 0.51, green: 0.34, blue: 0.26)
+    static let woodShine = Color(red: 0.55, green: 0.38, blue: 0.28)
+    static let woodEdge = Color(red: 0.16, green: 0.11, blue: 0.09)
+    static let woodText = Color(red: 1, green: 0.95, blue: 0.86)
+    static let woodSecondaryText = Color(red: 0.89, green: 0.77, blue: 0.64)
 
     static func usageColor(forPercentUsed percentUsed: Int) -> Color {
         switch percentUsed {
