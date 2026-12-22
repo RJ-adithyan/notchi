@@ -226,7 +226,7 @@ struct NotchMeadowView: View {
                     }
                 }
 
-                let flower = 4
+                let flower = 8 // Clear of the curved top corners.
                 let flowerRow = Self.soilRows + Self.grassRows + 3
                 for row in (flowerRow - 3)..<flowerRow { block(flower, row, Self.flowerStem) }
                 for (x, y) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
@@ -234,8 +234,8 @@ struct NotchMeadowView: View {
                 }
                 block(flower, flowerRow, Self.flowerHeart)
 
-                for x in 0..<8 { block(3 + x, rows - 7, .white.opacity(0.85)) }
-                for x in 2..<6 { block(3 + x, rows - 6, .white.opacity(0.85)) }
+                for x in 0..<8 { block(7 + x, rows - 7, .white.opacity(0.85)) }
+                for x in 2..<6 { block(7 + x, rows - 6, .white.opacity(0.85)) }
             }
         }
         .allowsHitTesting(false)

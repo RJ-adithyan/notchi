@@ -12,6 +12,8 @@ final class NotchPanelManager {
     // Reference hover growth reads wider than taller, so keep the hover expansion biased horizontally.
     static let collapsedHoverHorizontalInset: CGFloat = 7.5
     static let collapsedHoverBottomInset: CGFloat = 5
+    /// Extra width on each side of the closed notch, so the meadow has room around the ring and the pet.
+    static let meadowInset: CGFloat = 14
 
     private static let compactNotchPaddingTotal: CGFloat = 16
     private static func makeCompactNotchRect(notchSize: CGSize, notchRect: CGRect) -> CGRect {
@@ -151,7 +153,7 @@ final class NotchPanelManager {
 
         let notchCenterX = screenFrame.origin.x + screenFrame.width / 2
         let sideWidth = max(0, newNotchSize.height - 12) + 24
-        let notchTotalWidth = newNotchSize.width + sideWidth
+        let notchTotalWidth = newNotchSize.width + sideWidth + Self.meadowInset * 2
 
         notchRect = CGRect(
             x: notchCenterX - notchTotalWidth / 2,

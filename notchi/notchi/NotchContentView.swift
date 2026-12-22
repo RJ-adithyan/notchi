@@ -289,8 +289,11 @@ struct NotchContentView: View {
         return baseOffset + 3
     }
 
+    /// Moves the ring and the pet off the part of the meadow that breaks up near the camera.
+    private var meadowSlotShift: CGFloat { showGrassIsland ? 10 : 0 }
+
     private func ringOffsetX(side: NotchSide) -> CGFloat {
-        var magnitude = sideWidth / 4 + cornerRadiusInsets.closed.top
+        var magnitude = sideWidth / 4 + cornerRadiusInsets.closed.top + meadowSlotShift
         if !isExpanded && panelManager.isCollapsedHovered {
             magnitude += 6
         }
@@ -298,7 +301,8 @@ struct NotchContentView: View {
     }
 
     private func spriteOffsetX(side: NotchSide) -> CGFloat {
-        side == .left ? -collapsedHeaderSpriteOffsetX : collapsedHeaderSpriteOffsetX
+        let magnitude = collapsedHeaderSpriteOffsetX + meadowSlotShift
+        return side == .left ? -magnitude : magnitude
     }
 
     private var collapsedUsageRingOffsetY: CGFloat {
@@ -462,7 +466,7 @@ struct NotchContentView: View {
             .horizontal,
             isExpanded
                 ? cornerRadiusInsets.opened.top
-                : cornerRadiusInsets.closed.bottom + collapsedHoverHorizontalInset
+                : cornerRadiusInsets.closed.bottom + collapsedHoverHorizontalInset + (showsNotchMeadow ? NotchPanelManager.meadowInset : 0)
         )
         .padding(.bottom, isExpanded ? 12 : collapsedHoverBottomInset)
         .background {
