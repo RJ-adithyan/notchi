@@ -1,0 +1,13 @@
+name: Intel baseline
+on: { push: { branches: [intel-baseline] } }
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          xcodebuild test -project notchi/notchi.xcodeproj -scheme notchi -destination platform=macOS             -only-testing:Tests/IslandBackgroundTests CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "Test case|error:|\*\* TEST"
