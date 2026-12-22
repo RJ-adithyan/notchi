@@ -44,7 +44,7 @@ struct SessionRowView: View {
                     if let preview = session.activityPreview {
                         Text(preview)
                             .panelFont(size: 10)
-                            .foregroundColor(TerminalColors.dimmedText)
+                            .foregroundColor(TerminalColors.secondaryText)
                             .lineLimit(1)
                     }
                 }
@@ -58,7 +58,7 @@ struct SessionRowView: View {
                 Button(action: onDelete) {
                     Image(systemName: "trash")
                         .panelFont(size: 11)
-                        .foregroundColor(TerminalColors.dimmedText.opacity(isTrashHovered ? 1 : 0.9))
+                        .foregroundColor(isTrashHovered ? TerminalColors.primaryText : TerminalColors.dimmedText.opacity(isHovered ? 1 : 0.5))
                         .frame(width: 20, height: 20)
                         .contentShape(Rectangle())
                 }
@@ -68,11 +68,14 @@ struct SessionRowView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, isDelegate ? Self.delegateIndent : 0)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
             .contentShape(Rectangle())
-            .background(isSelected || isHovered ? TerminalColors.hoverBackground : Color.clear)
-            .cornerRadius(6)
+            .background(
+                isSelected || isHovered ? TerminalColors.cardHoverBackground : TerminalColors.cardBackground,
+                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+            )
+            .animation(.easeOut(duration: 0.12), value: isHovered)
         }
         .buttonStyle(.plain)
         .onHover(perform: onHover)

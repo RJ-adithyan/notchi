@@ -40,6 +40,8 @@ struct TerminalColors {
     static let dimmedText = Color.white.opacity(0.3)
     static let subtleBackground = Color.white.opacity(0.04)
     static let hoverBackground = Color.white.opacity(0.08)
+    static let cardBackground = Color.white.opacity(0.07)
+    static let cardHoverBackground = Color.white.opacity(0.13)
 
     static func usageColor(forPercentUsed percentUsed: Int) -> Color {
         switch percentUsed {

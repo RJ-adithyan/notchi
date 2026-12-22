@@ -18,7 +18,7 @@ struct SessionListView: View {
                 .padding(.bottom, 8)
 
             ScrollView {
-                VStack(spacing: 2) {
+                VStack(spacing: 4) {
                     ForEach(entries) { entry in
                         switch entry {
                         case .session(let session, let isDelegate):

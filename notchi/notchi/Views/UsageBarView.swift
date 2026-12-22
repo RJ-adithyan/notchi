@@ -296,17 +296,17 @@ struct UsageBarView: View {
     private var progressBar: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(TerminalColors.subtleBackground)
+                Capsule()
+                    .fill(TerminalColors.cardHoverBackground)
 
                 if usage != nil {
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(usageColor)
+                    Capsule()
+                        .fill(usageColor.gradient)
                         .frame(width: geometry.size.width * Double(barFillPercentage) / 100)
                 }
             }
         }
-        .frame(height: 4)
+        .frame(height: 6)
     }
 
 }
