@@ -68,6 +68,23 @@ final class CostLogFilesTests: XCTestCase {
         XCTAssertEqual(offsets, [startOffset, startOffset])
     }
 
+    func testForEachLineKeepsLinesThatCrossOrOutgrowAChunkIntact() throws {
+        let chunk = CostLogFiles.chunkSize
+        let expected = [chunk - 1, 0, chunk, 3 * chunk + 7, 5].enumerated().map { index, length in
+            String(repeating: String(index), count: length)
+        }
+        let complete = expected.map { $0 + "\n" }.joined()
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).jsonl")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data("\(complete)partial".utf8).write(to: url)
+
+        var lines: [String] = []
+        let offset = CostLogFiles.forEachLine(in: url, from: 0) { lines.append(String(decoding: $0, as: UTF8.self)) }
+
+        XCTAssertTrue(lines == expected)
+        XCTAssertEqual(offset, Int64(complete.utf8.count))
+    }
+
     // A scan is one synchronous loop on a background thread, so nothing drains an outer pool until it ends.
     func testForEachLineFreesALinesAutoreleasedObjectsBeforeTheNextLine() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).jsonl")

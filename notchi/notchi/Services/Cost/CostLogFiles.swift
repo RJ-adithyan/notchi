@@ -63,28 +63,58 @@ extension CostUsageCache {
 }
 
 nonisolated extension CostLogFiles {
+    static let chunkSize = 1_048_576
+
     /// Calls `body` with each complete line from `startOffset` on and returns the offset just past the last one,
     /// or `startOffset` when there's nothing to read.
     static func forEachLine(in url: URL, from startOffset: Int64, _ body: (UnsafeRawBufferPointer) -> Void) -> Int64 {
-        // A scan is one synchronous loop on a background thread, where no pool drains until it returns. Without
-        // these, every file's bytes and every line's parsed JSON stay alive for the whole scan.
-        autoreleasepool {
-            guard let handle = try? FileHandle(forReadingFrom: url) else { return startOffset }
-            defer { try? handle.close() }
-            if startOffset > 0 { try? handle.seek(toOffset: UInt64(startOffset)) }
-            guard let data = try? handle.readToEnd() else { return startOffset }
-            return data.withUnsafeBytes { bytes in
-                guard let base = bytes.baseAddress else { return startOffset }
-                var lineStart = 0
-                while lineStart < bytes.count,
-                      let newline = memchr(base + lineStart, Int32(UInt8(ascii: "\n")), bytes.count - lineStart) {
-                    let lineEnd = base.distance(to: UnsafeRawPointer(newline))
-                    autoreleasepool { body(UnsafeRawBufferPointer(rebasing: bytes[lineStart..<lineEnd])) }
-                    lineStart = lineEnd + 1
-                }
-                return startOffset + Int64(lineStart)
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return startOffset }
+        defer { try? handle.close() }
+        let descriptor = handle.fileDescriptor
+        if startOffset > 0, lseek(descriptor, off_t(startOffset), SEEK_SET) < 0 { return startOffset }
+
+        // Logs run to hundreds of megabytes, so one buffer slides over the file. It grows only to fit a longer line.
+        // Lines with pasted images reach 80 MB, and malloc keeps freed blocks that size resident, so pages are mapped.
+        var capacity = chunkSize
+        guard var buffer = mapPages(capacity) else { return startOffset }
+        defer { munmap(buffer, capacity) }
+        var filled = 0
+        var consumed = startOffset
+
+        while true {
+            if filled == capacity {
+                guard let grown = mapPages(capacity * 2) else { return consumed }
+                memcpy(grown, buffer, filled)
+                munmap(buffer, capacity)
+                buffer = grown
+                capacity *= 2
             }
+            let count = read(descriptor, buffer + filled, capacity - filled)
+            if count < 0, errno == EINTR { continue }
+            guard count > 0 else { return consumed }
+
+            // The bytes already held have no newline, so only the new ones are searched.
+            var searchStart = filled
+            filled += count
+            var lineStart = 0
+            while searchStart < filled,
+                  let newline = memchr(buffer + searchStart, Int32(UInt8(ascii: "\n")), filled - searchStart) {
+                let lineEnd = buffer.distance(to: newline)
+                // A scan is one synchronous loop on a background thread, where no pool drains until it returns.
+                // Without this, every line's parsed JSON stays alive for the whole scan.
+                autoreleasepool { body(UnsafeRawBufferPointer(start: buffer + lineStart, count: lineEnd - lineStart)) }
+                lineStart = lineEnd + 1
+                searchStart = lineStart
+            }
+            filled -= lineStart
+            if lineStart > 0, filled > 0 { memmove(buffer, buffer + lineStart, filled) }
+            consumed += Int64(lineStart)
         }
+    }
+
+    private static func mapPages(_ size: Int) -> UnsafeMutableRawPointer? {
+        let pages = mmap(nil, size, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0)
+        return pages == MAP_FAILED ? nil : pages
     }
 }
 
