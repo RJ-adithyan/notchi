@@ -121,9 +121,6 @@ struct NotchContentView: View {
     private var isExpanded: Bool { panelManager.isExpanded }
     private var collapsedMode: NotchPanelManager.CollapsedMode { panelManager.collapsedMode }
     private var isCompactIdle: Bool { !isExpanded && collapsedMode == .compactIdle }
-    private var isHeaderHidden: Bool { isCompactIdle && launchWave == nil && !isLaunchWavePreparing }
-    /// Hidden along with the island, for anyone who turned the scenery off.
-    private var showsNotchMeadow: Bool { !isExpanded && !isHeaderHidden && showGrassIsland }
     private var leftContent: NotchSlotContent {
         NotchSlotContent(rawValue: leftContentRaw) ?? .ring
     }
@@ -289,11 +286,8 @@ struct NotchContentView: View {
         return baseOffset + 3
     }
 
-    /// Moves the ring and the pet off the part of the meadow that breaks up near the camera.
-    private var meadowSlotShift: CGFloat { showGrassIsland ? 10 : 0 }
-
     private func ringOffsetX(side: NotchSide) -> CGFloat {
-        var magnitude = sideWidth / 4 + cornerRadiusInsets.closed.top + meadowSlotShift
+        var magnitude = sideWidth / 4 + cornerRadiusInsets.closed.top
         if !isExpanded && panelManager.isCollapsedHovered {
             magnitude += 6
         }
@@ -301,8 +295,7 @@ struct NotchContentView: View {
     }
 
     private func spriteOffsetX(side: NotchSide) -> CGFloat {
-        let magnitude = collapsedHeaderSpriteOffsetX + meadowSlotShift
-        return side == .left ? -magnitude : magnitude
+        side == .left ? -collapsedHeaderSpriteOffsetX : collapsedHeaderSpriteOffsetX
     }
 
     private var collapsedUsageRingOffsetY: CGFloat {
@@ -466,16 +459,12 @@ struct NotchContentView: View {
             .horizontal,
             isExpanded
                 ? cornerRadiusInsets.opened.top
-                : cornerRadiusInsets.closed.bottom + collapsedHoverHorizontalInset + (showsNotchMeadow ? NotchPanelManager.meadowInset : 0)
+                : cornerRadiusInsets.closed.bottom + collapsedHoverHorizontalInset
         )
         .padding(.bottom, isExpanded ? 12 : collapsedHoverBottomInset)
         .background {
             ZStack(alignment: .top) {
                 Color.black
-                if showsNotchMeadow {
-                    NotchMeadowView(cameraWidth: notchSize.width)
-                        .transition(.opacity)
-                }
                 if shouldRenderGrassIsland {
                     DirtBackgroundView()
                         .opacity(shouldShowGrassIsland ? 1 : 0)
@@ -773,7 +762,7 @@ struct NotchContentView: View {
 
     @ViewBuilder
     private var headerRow: some View {
-        if isHeaderHidden {
+        if isCompactIdle && launchWave == nil && !isLaunchWavePreparing {
             Color.clear
                 .frame(width: compactContentWidth)
         } else {
