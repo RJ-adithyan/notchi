@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel # arm64 runners were out of capacity; the build is universal
     timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
@@ -32,3 +32,13 @@ jobs:
         with:
           name: Notchi-unsigned
           path: Notchi-unsigned.zip
+
+  test:
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and test
+        run: ./scripts/test.sh all
