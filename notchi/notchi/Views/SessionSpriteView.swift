@@ -36,14 +36,15 @@ struct SessionSpriteView: View {
         // seeded mirroring, whose windows are whole seconds.
         TimelineView(SpriteClockSchedule(interval: 1, paused: isAnimationPaused || !hasTimedMirroring)) { timeline in
             let presentation = mirroring.spriteSheetPresentation(state: state, seed: mirrorSeed, at: timeline.date)
+            let play = playsMoves ? PetMove.active(for: state, seed: mirrorSeed, at: timeline.date) : nil
             SpriteLayerView(
                 motion: SpriteLayerMotion(
-                    spriteSheet: presentation.spriteSheetName,
-                    frameCount: state.frameCount,
-                    columns: state.columns,
-                    fps: state.animationFPS,
-                    animationStartDate: effectiveAnimationStartDate,
-                    repeatsAnimation: repeatsAnimation,
+                    spriteSheet: play?.move.spriteSheetName(for: state, replacing: presentation.spriteSheetName) ?? presentation.spriteSheetName,
+                    frameCount: play?.move.frameCount ?? state.frameCount,
+                    columns: play?.move.frameCount ?? state.columns,
+                    fps: play?.move.fps ?? state.animationFPS,
+                    animationStartDate: play?.start ?? effectiveAnimationStartDate,
+                    repeatsAnimation: play == nil && repeatsAnimation,
                     bobDuration: state.bobDuration,
                     bobAmplitude: bobAmplitude,
                     trembleAmplitude: trembleAmplitude,
@@ -65,6 +66,10 @@ struct SessionSpriteView: View {
                 withAnimation(.easeInOut(duration: 0.2)) { animatedVerticalOffset = newValue }
             }
         }
+    }
+
+    private var playsMoves: Bool {
+        isPrimarySprite && repeatsAnimation && !reduceMotion && !isAnimationPaused
     }
 
     private var hasTimedMirroring: Bool {
