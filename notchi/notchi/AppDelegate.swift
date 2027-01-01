@@ -44,6 +44,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate, SP
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Before anything reads the keychain: an item notchi may not read then fails quietly instead of asking for a password.
+        LoginKeychain.calls.turnOffPasswordDialogs()
         AppSettings.registerDefaults()
         guard !isRunningTests else { return }
 

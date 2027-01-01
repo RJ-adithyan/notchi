@@ -87,6 +87,15 @@ nonisolated enum KeychainManager {
 
     // MARK: - Claude Code Credentials
 
+    /// Whether Claude Code has a login saved, even one that can't be read right now. Finding an item asks nothing.
+    static func isClaudeLoginSaved(service: String = claudeCodeService) -> Bool {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service
+        ]
+        return SecItemCopyMatching(query as CFDictionary, nil) != errSecItemNotFound
+    }
+
     static func getOAuthCredentials(
         service: String = claudeCodeService,
         allowInteraction: Bool
